@@ -7,24 +7,26 @@ Each rule gets, per alarm, one report per (camera, checker): P(fall) and the evi
                     turn; only scenarios where another camera's VideoMAE alarmed (one camera triggers the room)
   single camera     the single-camera alarm clips (clips.jsonl, wait1)
 
-A camera whose checkers say "no visible movement / remains in the same position" is treated as unable to see the
-person (app/verifier.py NO_MOVEMENT): never said about a visible real fall, said about about half of blocked ones.
+Some rules treat a camera whose checkers say "no visible movement / remains in the same position" as unable to see
+the person (NO_MOVEMENT): never said about a visible real fall, said about about half of blocked ones. The app used
+this until 21 Nov 2026; it is dropped there because "any checker on any camera" catches as many falls.
 
-    python3 room_rules.py                                   # Qwen results of the deployed adapter
-    python3 room_rules.py --qwen /scratch/wuhungma/verify_qwen_px346k --qwen-occ <occluded run>   # another Qwen
+    python3 room_rules.py                                   # deployed checkers (Gemma + OF-Syn, Qwen v3 + OF-Syn)
+    python3 room_rules.py --gemma /scratch/wuhungma/verify_gemma_reasons --gemma-occ /scratch/wuhungma/occlusion \
+        --qwen /scratch/wuhungma/verify_qwen_reasons --qwen-occ /scratch/wuhungma/occlusion/qwen   # checkers before 15 Nov
 """
 import argparse
 import collections
 import json
-import sys
+import re
 from pathlib import Path
 
-sys.path[:0] = [str(Path(__file__).resolve().parents[2] / "app")]
-from verifier import NO_MOVEMENT  # noqa: E402  the app's own pattern
-
-G_DIR = Path("/scratch/wuhungma/verify_gemma_reasons")
 OCC = Path("/scratch/wuhungma/occlusion")
 TAU = 0.5
+NO_MOVEMENT = re.compile(  # the app's pattern until 21 Nov 2026
+    r"no (visible|noticeable|apparent|significant) (movement|change)|without any (noticeable |visible |apparent )?"
+    r"movement|minimal movement|(remains?|stays?) (standing |seated |lying )?(in )?(roughly )?(the same|that) "
+    r"(position|location|spot)|does not move|do not move|showing no movement", re.I)
 
 
 def load(p):
@@ -57,19 +59,22 @@ RULES = {
     "old: >= half of all votes, tie keeps": lambda v: sum(x["p"] >= TAU for x in v) * 2 >= len(v),
     "mean P over all votes >= 0.5": lambda v: mean(v) >= TAU,
     "mean P over cameras that can see": lambda v: mean(seeing(v)) >= TAU,
-    "APP: any checker on a camera that can see": lambda v: any(x["p"] >= TAU for x in seeing(v)),
+    "any checker on a camera that can see": lambda v: any(x["p"] >= TAU for x in seeing(v)),
+    "APP: any checker on any camera": lambda v: any(x["p"] >= TAU for x in v),
     "oracle: mean P without the blocked camera": lambda v: mean([x for x in v if not x["blind"]] or v) >= TAU,
 }
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--qwen", type=Path, default=Path("/scratch/wuhungma/verify_qwen_reasons"))
-    ap.add_argument("--qwen-occ", type=Path, default=OCC / "qwen")
+    ap.add_argument("--gemma", type=Path, default=Path("/scratch/wuhungma/verify_gemma_syn"))
+    ap.add_argument("--gemma-occ", type=Path, default=OCC / "gemma_syn")
+    ap.add_argument("--qwen", type=Path, default=Path("/scratch/wuhungma/verify_qwen_v3_syn"))
+    ap.add_argument("--qwen-occ", type=Path, default=OCC / "qwen_v3_syn")
     a = ap.parse_args()
-    r0 = {"G": load(G_DIR / "gemma_lora_clips_mv.jsonl"), "Q": load(a.qwen / "gemma_lora_clips_mv.jsonl")}
-    r1 = {"G": load(OCC / "gemma_lora_clips_mv.jsonl"), "Q": load(a.qwen_occ / "gemma_lora_clips_mv.jsonl")}
-    events = [json.loads(l) for l in open(G_DIR / "events_mv.jsonl")]
+    r0 = {"G": load(a.gemma / "gemma_lora_clips_mv.jsonl"), "Q": load(a.qwen / "gemma_lora_clips_mv.jsonl")}
+    r1 = {"G": load(a.gemma_occ / "gemma_lora_clips_mv.jsonl"), "Q": load(a.qwen_occ / "gemma_lora_clips_mv.jsonl")}
+    events = [json.loads(l) for l in open(a.gemma / "events_mv.jsonl")]
     rows, n = collections.Counter(), collections.Counter()
 
     def add(cond, split, kind, v):
@@ -86,8 +91,8 @@ def main():
                 continue
             add("one cam blocked", e["split"], kind,
                 [vote(c, m, (r1 if c == X else r0)[m][e["clips"][c]], c == X) for c in cams for m in "GQ"])
-    g, q = load(G_DIR / "gemma_lora.jsonl"), load(a.qwen / "gemma_lora.jsonl")
-    for c in map(json.loads, open(G_DIR / "clips.jsonl")):
+    g, q = load(a.gemma / "gemma_lora.jsonl"), load(a.qwen / "gemma_lora.jsonl")
+    for c in map(json.loads, open(a.gemma / "clips.jsonl")):
         k = c.get("alarm", {}).get("deployed", {}).get("kind")
         if c.get("variant") == "wait1" and k in ("hit", "fa") and c["clip_id"] in g and c["clip_id"] in q:
             add("single camera", c["split"], "fall" if k == "hit" else "fa",
