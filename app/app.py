@@ -32,7 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 import gradio as gr
 
 from detector import AlarmRule, FallModel, FrameBuffer, Room, settings_from_env
-from verifier import RawBuffer, camera_weights, decide, load_verifiers
+from verifier import RawBuffer, decide, load_verifiers
 
 CFG = settings_from_env()
 MODEL_REPO = os.environ.get("MODEL_REPO", "CSC490/fall-models")  # trained weights (Hugging Face), not in git
@@ -160,11 +160,8 @@ def run_check(cams):
 
 
 def report_lines(reports):
-    w = camera_weights(reports)
-    blind = any(v == 0 for v in w.values()) and any(v > 0 for v in w.values())
     return [f"    {r['camera']} / {r['verifier']}: " + (f"{r['verdict']} (P {r['p_fall']:.2f}) - " if "verdict" in r else "")
-            + r["reason"] + ("  [no movement seen: probably blocked, not counted]" if blind and w.get(r["camera"]) == 0 else "")
-            for r in reports]
+            + r["reason"] for r in reports]
 
 
 def start_check(cams, on_done):

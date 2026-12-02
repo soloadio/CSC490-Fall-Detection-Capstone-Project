@@ -81,7 +81,10 @@ def download_adapters():
     volume.commit()
 
 
-@app.cls(gpu="L40S", volumes={MNT: volume}, timeout=600, scaledown_window=300, max_containers=1)
+GPUS = ["L40S", "A100-80GB", "H100"]  # first free one wins: an L40S shortage once left the checkers waiting (1 Dec 2026)
+
+
+@app.cls(gpu=GPUS, volumes={MNT: volume}, timeout=600, scaledown_window=300, max_containers=1)
 class Verifier:
     @modal.enter()
     def load(self):
@@ -122,7 +125,7 @@ class Verifier:
                 "seconds": time.perf_counter() - t}
 
 
-@app.cls(gpu="L40S", image=qwen_image, volumes={MNT: volume}, timeout=600, scaledown_window=300, max_containers=1)
+@app.cls(gpu=GPUS, image=qwen_image, volumes={MNT: volume}, timeout=600, scaledown_window=300, max_containers=1)
 class QwenVerifier:
     """Qwen2-VL-7B-Instruct + LoRA (qwen/r16_reasons, trained with evidence sentences): same prompt, forced prefix and P(fall) as Verifier (qwen_scoring.py)."""
 

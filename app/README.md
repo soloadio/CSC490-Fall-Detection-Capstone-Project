@@ -50,17 +50,15 @@ Licences: the VideoMAE pretrained weights and the OmniFall annotations are relea
 
 When VideoMAE raises an alarm the app waits 1 s, cuts a 4 s clip (32 frames) from every camera in the room and asks
 each checker in `VERIFIERS` (comma separated) whether it shows a fall; all (camera, checker) pairs run at the same time.
-The cameras that can see the person decide: a camera whose checkers describe "no visible movement / remains in the
-same position" (right after VideoMAE on some camera saw a fall) is taken to be blocked and is not counted, and the
-alarm goes out if any checker on a camera that can see says fall (if no camera can see, any checker on any camera). A
-failed check never cancels an alarm. Each checker's reason is shown in the room log, with blocked cameras marked.
+The alarm goes out if any checker on any camera says fall, so a camera whose view is blocked cannot cancel one that
+sees the fall. A failed check never cancels an alarm. Each checker's reason is shown in the room log.
 
-Why: with one camera blocked by a fake occluder (`research/verify/occlusion_exp.py`, `room_rules.py`), requiring two
-cameras to agree kept 8/115 test falls; one camera triggering the check with the old vote (at least half, tie keeps)
-kept 108/115; this rule keeps 111/115 with the same false alarms (1/6), and is unchanged without occlusion (54/55,
-1/4) and with a single camera (134/136, 2/7). The "no movement" text is never written about a visible real fall but
-only catches about half of the blocked cameras, and the false-alarm counts here are small; real recordings with a
-camera behind furniture are the next test.
+Why: with one camera blocked by a fake occluder (`research/verify/occlusion_exp.py`, `room_rules.py`, deployed
+checkers, test split), requiring two cameras to agree kept 8/115 falls and a majority of all votes 110/115 (0/6 false
+alarms kept); this rule keeps 112/115 (3/6). Without occlusion it keeps 54/55 (3/4) and with a single camera 136/136
+(3/7). The false-alarm counts are small and the occlusion is simulated; real recordings with a camera behind
+furniture are the next test. (Until 21 Nov 2026 the app also ignored cameras whose checkers said "no visible
+movement"; it kept no extra falls, so it was dropped.)
 
 | `VERIFIERS` value | Checker | Where |
 |---|---|---|
