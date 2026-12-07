@@ -1,0 +1,3 @@
+[submodule "specialized_models"]
+	path = specialized_models
+	url = https://github.com/BLTWO/CSC490_specialized_fall_detection_model
