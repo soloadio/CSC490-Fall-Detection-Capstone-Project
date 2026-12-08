@@ -2,11 +2,15 @@
 fed in real time at 5 frames/s from 27 s to 45 s; then one camera alone; then the dashboard. Prints what happened."""
 import os, subprocess, sys, threading, time
 import numpy as np
-os.environ.setdefault("MODEL_DIR", "/scratch/wuhungma/videomae/fallonly_lr5e-5/best")
-sys.path.insert(0, "/scratch/wuhungma/deploy/space")
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research"))
+import settings as S  # noqa: E402  research/config.yaml
+S.add_code_paths()  # app/ and the research folders
+T = S.args("tests")
+os.environ.setdefault("MODEL_DIR", T["videomae"])
 import app
 
-V = "/scratch/wuhungma/stream_eval/videos/mcfd/chute01/{}.mp4"
+V = T["stream_videos"] + "/mcfd/chute01/{}.mp4"
 
 
 def frames(cam, start, end, fps=5):

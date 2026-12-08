@@ -1,8 +1,12 @@
 """Second opinion inside the real app handlers: Gemma 3 12B + LoRA loaded as the verifier, two phones in one room replaying
 MCFD chute01 (fall at ~35.5 s), then one phone without a room code. Prints the alarm logs and how long the check took."""
 import os, sys, threading, time
-os.environ.update(VERIFIERS="gemma", GEMMA_BASE="/home/wuhungma/scratch/models/gemma-3-12b-it",
-                  GEMMA_ADAPTER="/scratch/wuhungma/lora/r16_bf16_ep1/adapter")
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research"))
+import settings as S  # noqa: E402  research/config.yaml
+S.add_code_paths()  # app/ and the research folders
+T = S.args("tests")
+os.environ.update(VERIFIERS="gemma", GEMMA_BASE=T["gemma_base"], GEMMA_ADAPTER=T["gemma_adapter"])
 from verify_rooms_app import app, frames, phone  # noqa: E402
 
 t0 = time.time()

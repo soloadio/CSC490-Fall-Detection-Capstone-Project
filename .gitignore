@@ -11,10 +11,10 @@ adapter/
 *.safetensors
 *.bin
 *.pt
-# Regenerable split files (see research/splits/README.md)
-research/splits/frames32_*.jsonl
-research/splits/up_fall_events_*.jsonl
-research/splits/up_fall_frame_index.jsonl
+# Regenerable split files (see research/data_prep/splits/README.md)
+research/data_prep/splits/frames32_*.jsonl
+research/data_prep/splits/up_fall_events_*.jsonl
+research/data_prep/splits/up_fall_frame_index.jsonl
 research/manifest.jsonl
 # Generated
 __pycache__/
@@ -25,3 +25,8 @@ venv*/
 # Private
 .alert_test_topic
 .env
+
+# Machine-specific paths (see research/config.local.example.yaml)
+research/config.local.yaml
+# Slurm logs written to the folder a job was submitted from
+slurm-*.out

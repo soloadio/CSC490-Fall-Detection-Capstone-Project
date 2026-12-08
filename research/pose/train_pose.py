@@ -15,8 +15,8 @@ kept. Predictions are written in run_probs.py format for eval_binary.py:
     <out>/val_predictions.jsonl, <out>/test_predictions.jsonl
 
 Usage:
-    python3 train_pose.py --out /scratch/wuhungma/pose_clf/all
-    python3 train_pose.py --out /scratch/wuhungma/pose_clf/holdout_edf --datasets mcfd up_fall
+    python3 train_pose.py --out $WORK/pose_clf/all
+    python3 train_pose.py --out $WORK/pose_clf/holdout_edf --datasets mcfd up_fall
 """
 import argparse
 import glob
@@ -27,6 +27,10 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn as nn
+import sys
+sys.path.insert(0, next(str(d) for p in Path(__file__).resolve().parents for d in (p, p / "research") if (d / "settings.py").is_file()))
+import settings as S  # noqa: E402  research/config.yaml
+C = S.args("train_pose")
 
 POS = {"fall", "fallen"}
 FLIP = [0, 2, 1, 4, 3, 6, 5, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15]  # COCO left <-> right
@@ -103,14 +107,14 @@ def write_predictions(path, meta, p):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--pose-dir", type=Path, default=Path("/scratch/wuhungma/pose"))
+    ap.add_argument("--pose-dir", type=Path, default=C["pose_dir"])
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--datasets", nargs="+", default=["edf", "mcfd", "up_fall"],
+    ap.add_argument("--datasets", nargs="+", default=C["datasets"],
                     help="train AND choose the epoch on these datasets only (test predictions cover all three)")
-    ap.add_argument("--epochs", type=int, default=80)
-    ap.add_argument("--batch", type=int, default=64)
-    ap.add_argument("--lr", type=float, default=1e-3)
-    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--epochs", type=int, default=C["epochs"])
+    ap.add_argument("--batch", type=int, default=C["batch"])
+    ap.add_argument("--lr", type=float, default=C["lr"])
+    ap.add_argument("--seed", type=int, default=C["seed"])
     args = ap.parse_args()
 
     rng = np.random.default_rng(args.seed)

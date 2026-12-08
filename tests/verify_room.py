@@ -1,13 +1,17 @@
 """Replay every test camera pair through detector.Room (scores posted camera by camera, as the live app does) and
 compare its alarms with the offline "two agree" rule of fusion_metrics.py at the deployed setting."""
 import sys
-sys.path[:0] = ["/scratch/wuhungma/deploy/space", "/project/6010122/group12"]
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research"))
+import settings as S  # noqa: E402  research/config.yaml
+S.add_code_paths()  # app/ and the research folders
+T = S.args("tests")
 import fusion_metrics as F
 from detector import Room
 from stream_metrics import alarms, load_scores, load_truth
 
 W, TH, K, CD = "3.0", 0.30, 1, 10.0
-recs = load_scores("/scratch/wuhungma/stream_eval/videomae_fallonly/scores_test.jsonl")
+recs = load_scores(T["stream_scores"])
 out, lab, _ = F.build(recs, load_truth(recs), "pairs", 0.5, 1.0)
 same = diff = n_off = n_live = 0
 examples = []

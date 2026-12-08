@@ -1,0 +1,47 @@
+# Settings for the scripts in research/data_prep/: one section per script (file name without .py), holding its
+# command-line defaults and constants. Command-line flags override them. Paths use the folders in
+# research/config.yaml (${work}, ${models}, ${lora}, ${group}, ...).
+
+# data_prep/build_upfall_events.py
+build_upfall_events:
+  min_duration: 0.1
+  labels: ${omnifall}/labels/up_fall.csv
+  label_ids: ${omnifall}/labels/label2id.csv
+  frames_root: ${work}/frames32/up_fall_events
+  workers: 8
+
+# data_prep/eviora/eviora_eval.py
+eviora_eval:
+  src: ${work}/eviora/clips
+  videomae: ${work}/videomae/fallonly_lr5e-5/best
+  out: ${work}/eviora/eval
+
+# data_prep/extract_upfall_frames.py
+extract_upfall_frames:
+  out_root: ${work}/frames32/up_fall
+  workers: 8
+
+# data_prep/link_split_frames.py
+link_split_frames:
+  upfall_frames_dir: ${work}/frames32/up_fall
+
+# data_prep/ofsyn/build_ofsyn_clips.py
+build_ofsyn_clips:
+  workers: 8
+
+# data_prep/split_dataset.py
+split_dataset:
+  datasets:
+  - edf
+  - mcfd
+  unit: scenario
+  ratios:
+  - 0.7
+  - 0.15
+  - 0.15
+  seed: 42
+
+# data_prep/split_upfall.py
+split_upfall:
+  root: ${up_fall_raw}
+  seed: 42

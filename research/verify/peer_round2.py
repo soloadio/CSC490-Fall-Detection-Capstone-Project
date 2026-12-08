@@ -9,21 +9,24 @@ re-scored (forced prefix, no text generation).
     score   (GPU job)  writes <out>/round2.jsonl: one record per (event, camera, checker), resumable
     report  (CPU)      compares round 1 and round 2 under the app's room rule and the safe "only no -> yes" rule
 
-    python3 peer_round2.py score --out /scratch/wuhungma/peer_round2
-    python3 peer_round2.py report --out /scratch/wuhungma/peer_round2
+    python3 peer_round2.py score --out $WORK/peer_round2
+    python3 peer_round2.py report --out $WORK/peer_round2
 """
 import argparse
 import json
 import sys
 from collections import Counter
 from pathlib import Path
+sys.path.insert(0, next(str(d) for p in Path(__file__).resolve().parents for d in (p, p / "research") if (d / "settings.py").is_file()))
+import settings as S  # noqa: E402  research/config.yaml
+C = S.args("peer_round2")
 
 HERE = Path(__file__).resolve().parent
-SPACE = "/scratch/wuhungma/deploy/space"  # gemma_scoring.py, gemma_binary_scoring.py, qwen_scoring.py
-G_DIR = Path("/scratch/wuhungma/verify_gemma_reasons")
-Q_DIR = Path("/scratch/wuhungma/verify_qwen")
+SPACE = str(S.path("app"))  # gemma_scoring.py, gemma_binary_scoring.py, qwen_scoring.py
+G_DIR = Path(C["g_dir"])
+Q_DIR = Path(C["q_dir"])
 CHECKERS = {"G": "Gemma 3 12B + LoRA", "Q": "Qwen2-VL 7B + LoRA"}
-TAU = 0.5
+TAU = S.cfg["system"]["checker_threshold"]
 
 
 def load_round1():
@@ -204,12 +207,12 @@ def m_name(m):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["score", "report"])
-    ap.add_argument("--out", type=Path, default=Path("/scratch/wuhungma/peer_round2"))
-    ap.add_argument("--gemma-base", default="/scratch/wuhungma/models/gemma-3-12b-it")
-    ap.add_argument("--gemma-adapter", default="/scratch/wuhungma/lora/r16_reasons_ep1/adapter")
-    ap.add_argument("--qwen-base", default="/scratch/wuhungma/models/qwen2-vl-7b-instruct")
-    ap.add_argument("--qwen-adapter", default="/scratch/wuhungma/models/qwen2vl-7b-fall-lora")
-    ap.add_argument("--control", type=int, default=10, help="also score the first N events without notes")
+    ap.add_argument("--out", type=Path, default=C["out"])
+    ap.add_argument("--gemma-base", default=C["gemma_base"])
+    ap.add_argument("--gemma-adapter", default=C["gemma_adapter"])
+    ap.add_argument("--qwen-base", default=C["qwen_base"])
+    ap.add_argument("--qwen-adapter", default=C["qwen_adapter"])
+    ap.add_argument("--control", type=int, default=C["control"], help="also score the first N events without notes")
     ap.add_argument("--q-dir", type=Path, default=Q_DIR, help="round-1 Qwen results (verify_qwen.py --out)")
     a = ap.parse_args()
     globals()["Q_DIR"] = a.q_dir  # used by load_round1()

@@ -1,0 +1,23 @@
+# Shared paths and settings (read by research/settings.py). Each folder has its own config.yaml for its scripts:
+# research/data_prep/, research/models/, research/pose/, research/verify/ and tests/.
+#
+# To run on another machine: copy config.local.example.yaml to config.local.yaml (not in git) and set the folders
+# in its `paths:` section, or export the environment variables named below. Everything else is built from them.
+# ${name} = another entry of `paths:` or an environment variable; ${name:-fallback} = with a fallback.
+# repo, research and app are set automatically (this repository, research/, app/).
+
+paths:
+  work: ${FALL_WORK:-${SCRATCH:-~/fall_work}}   # outputs, clips, runs, checkpoints (Alliance: your $SCRATCH)
+  models: ${work}/models                        # downloaded base models (Hugging Face snapshots)
+  lora: ${work}/lora                            # trained LoRA adapters
+  omnifall: ${work}/omnifall                    # OmniFall labels and split CSVs
+  group: ${FALL_GROUP:-${work}/group}           # team folder: frames32/ and splits/frames32_*.jsonl
+  up_fall_raw: ${UPFALL_ROOT:-${work}/up_fall}  # the original UP-Fall download
+  deploy: ${work}/deploy                        # local copy of the app for the tests in tests/
+  venv_ml: ${work}/venv-ml                      # Python environment for training and GPU jobs
+  venv_app: ${deploy}/venv-app                  # Python environment of the app (CPU tests)
+
+# Shared by several scripts; must match the deployed app (app/ reads the same values from its environment).
+system:
+  n_frames: 32               # frames per clip shown to a checker
+  checker_threshold: 0.5     # a checker says "fall" when P(fall) >= this

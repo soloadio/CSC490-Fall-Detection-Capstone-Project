@@ -3,11 +3,11 @@
 Same prompt, frame tags and forced answer prefix {"verdict": "  as Gemma; P(fall) is read off the next-token
 probabilities, then the answer text is generated for the "evidence" sentence. The Qwen-specific parts (the KV-cache
 scoring with explicit M-RoPE positions, mm_token_type_ids padding, --max-pixels 78000 per frame) are taken from
-Solomon's research/qwen/run_probs_qwen.py, so the scores match his runs.
+Solomon's research/models/qwen/run_probs_qwen.py, so the scores match his runs.
 
     qs = QwenScorer(base, adapter); qs.load(); qs.check(list_of_PIL_frames) -> {p_fall, mass, text}
 
-evidence_first=True (adapters trained with research/qwen/train_lora_qwen.py --evidence-first): the answer is
+evidence_first=True (adapters trained with research/models/qwen/train_lora_qwen.py --evidence-first): the answer is
 {"evidence": "...", "verdict": "...", "occlusion_flag": ...}. The evidence sentence is generated first (forced prefix
 {"evidence": "), then P(fall) is read off the next-token probabilities after  ", "verdict": ", so the verdict depends on
 what the model has just described instead of the description justifying a verdict already given.

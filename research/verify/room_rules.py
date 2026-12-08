@@ -12,17 +12,21 @@ the person (NO_MOVEMENT): never said about a visible real fall, said about about
 this until 21 Nov 2026; it is dropped there because "any checker on any camera" catches as many falls.
 
     python3 room_rules.py                                   # deployed checkers (Gemma + OF-Syn, Qwen v3 + OF-Syn)
-    python3 room_rules.py --gemma /scratch/wuhungma/verify_gemma_reasons --gemma-occ /scratch/wuhungma/occlusion \
-        --qwen /scratch/wuhungma/verify_qwen_reasons --qwen-occ /scratch/wuhungma/occlusion/qwen   # checkers before 15 Nov
+    python3 room_rules.py --gemma $WORK/verify_gemma_reasons --gemma-occ $WORK/occlusion \
+        --qwen $WORK/verify_qwen_reasons --qwen-occ $WORK/occlusion/qwen   # checkers before 15 Nov
 """
 import argparse
 import collections
 import json
 import re
 from pathlib import Path
+import sys
+sys.path.insert(0, next(str(d) for p in Path(__file__).resolve().parents for d in (p, p / "research") if (d / "settings.py").is_file()))
+import settings as S  # noqa: E402  research/config.yaml
+C = S.args("room_rules")
 
-OCC = Path("/scratch/wuhungma/occlusion")
-TAU = 0.5
+OCC = Path(C["occ"])
+TAU = S.cfg["system"]["checker_threshold"]
 NO_MOVEMENT = re.compile(  # the app's pattern until 21 Nov 2026
     r"no (visible|noticeable|apparent|significant) (movement|change)|without any (noticeable |visible |apparent )?"
     r"movement|minimal movement|(remains?|stays?) (standing |seated |lying )?(in )?(roughly )?(the same|that) "
@@ -67,9 +71,9 @@ RULES = {
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--gemma", type=Path, default=Path("/scratch/wuhungma/verify_gemma_syn"))
+    ap.add_argument("--gemma", type=Path, default=C["gemma"])
     ap.add_argument("--gemma-occ", type=Path, default=OCC / "gemma_syn")
-    ap.add_argument("--qwen", type=Path, default=Path("/scratch/wuhungma/verify_qwen_v3_syn"))
+    ap.add_argument("--qwen", type=Path, default=C["qwen"])
     ap.add_argument("--qwen-occ", type=Path, default=OCC / "qwen_v3_syn")
     a = ap.parse_args()
     r0 = {"G": load(a.gemma / "gemma_lora_clips_mv.jsonl"), "Q": load(a.qwen / "gemma_lora_clips_mv.jsonl")}

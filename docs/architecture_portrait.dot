@@ -1,0 +1,62 @@
+digraph G {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=12, nodesep=0.35, ranksep=0.45, pad=0.3, compound=true, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#555555", fillcolor="#ffffff", margin="0.15,0.08"];
+  edge  [fontname="Helvetica", fontsize=9, color="#444444"];
+
+  subgraph cluster_room {
+    label="Room: cameras (phones / laptops, browser webcam, 5 frames/s)"; style="rounded,dashed"; color="#888888";
+    cam1 [label="Camera 1", fillcolor="#eef3fb"];
+    cam2 [label="Camera 2", fillcolor="#eef3fb"];
+    camn [label="Camera N", fillcolor="#eef3fb"];
+    {rank=same; cam1 -> cam2 -> camn [style=invis];}
+  }
+
+  subgraph cluster_space {
+    label="Hugging Face Space (CPU only), app.py"; style="rounded,filled"; fillcolor="#f4f8ee"; color="#7a9a4a";
+    buf  [label="VideoMAE buffer (per camera)\nlast 4 s, 224 × 224 px"];
+    raw  [label="Checker buffer (per camera)\nlast 8 s, near full size (≤ 896 px)", fillcolor="#eef0fb"];
+    vmae [label="Stage 1: screener\nVideoMAE-base, int8\n16 frames over 3 s, 224 px", fillcolor="#dcebc6"];
+    alarm[label="Alarm?\nP(fall) ≥ 0.30", shape=diamond, style=filled, fillcolor="#fff6d6"];
+    wake [label="Room rule:\none alarm wakes\nall cameras in the room"];
+    clip [label="Wait 1 s, then cut a 4 s clip\nper camera from its checker buffer\n(32 frames)"];
+    dec  [label="Decision\nalert if any checker\non any camera says\nP(fall) ≥ 0.5", shape=diamond, style=filled, fillcolor="#fff6d6"];
+    dash [label="Dashboard\nred banner + beep"];
+  }
+
+  subgraph cluster_modal {
+    label="Modal (cloud GPU: L40S → A100 → H100 fallback)"; style="rounded,filled"; fillcolor="#eef0fb"; color="#5a6ab0";
+    gemma [label="Stage 2 checker\nGemma 3 12B + LoRA", fillcolor="#d6dcf5"];
+    qwen  [label="Stage 2 checker\nQwen2-VL 7B + LoRA", fillcolor="#d6dcf5"];
+  }
+
+  ntfy  [label="ntfy push service\n(text only, no images)", fillcolor="#fbeeee"];
+  phone [label="Caregiver's phone", fillcolor="#fbeeee"];
+
+  subgraph cluster_train {
+    label="Offline training and evaluation (Alliance Fir cluster, H100 GPUs)"; style="rounded,dashed"; color="#999999"; fontcolor="#555555";
+    data  [label="Datasets\nEDF, MCFD, UP-Fall,\nOF-Syn (synthetic),\nEVIORA-HAR (test only)", fillcolor="#f2f2f2"];
+    train [label="Fine-tune VideoMAE\nLoRA-train Gemma and Qwen\n(with written explanations)", fillcolor="#f2f2f2"];
+    hub   [label="Trained weights\n(Hugging Face Hub,\nModal volume)", fillcolor="#f2f2f2"];
+    data -> train -> hub;
+  }
+
+  cam2 -> buf [ltail=cluster_room, label=" every frame"];
+  cam2 -> raw [ltail=cluster_room];
+  {rank=same; buf; raw;}
+  buf -> vmae -> alarm;
+  alarm -> wake [label="yes"];
+  wake -> clip;
+  raw:s -> clip:ne [style=dashed, label=" frames of every camera"];
+  clip -> gemma [label="clips from\nevery camera"];
+  clip -> qwen;
+  gemma -> dec [label="P(fall)"];
+  qwen  -> dec [label="P(fall)"];
+  dec -> ntfy [label="yes"];
+  dec -> dash [label="yes"];
+  ntfy -> phone;
+  {rank=same; ntfy; dash;}
+
+  hub -> vmae  [style=dotted, color="#888888", arrowhead=empty];
+  hub -> gemma [style=dotted, color="#888888", arrowhead=empty];
+  hub -> qwen  [style=dotted, color="#888888", arrowhead=empty, label="weights", fontcolor="#777777"];
+}

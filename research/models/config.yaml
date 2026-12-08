@@ -1,0 +1,176 @@
+# Settings for the scripts in research/models/: one section per script (file name without .py), holding its
+# command-line defaults and constants. Command-line flags override them. Paths use the folders in
+# research/config.yaml (${work}, ${models}, ${lora}, ${group}, ...).
+
+# models/gemma/make_reasons.py
+make_reasons:
+  model: ${models}/gemma-3-12b-it
+  out: ${work}/reasons
+
+# models/gemma/run_multiview.py
+run_multiview:
+  model: ${models}/gemma-3-12b-it
+  k: 32
+  max_cams: 0
+  datasets: edf,mcfd
+  manifest: ${work}/frames32/manifest_frames32.jsonl
+  out_root: ${work}/runs
+  scoring: gemma_scoring
+
+# models/gemma/run_probs.py
+run_probs:
+  model: ${models}/gemma-3-12b-it
+  k: 32
+  out_root: ${work}/runs
+  scoring: gemma_scoring
+
+# models/gemma/train_lora.py
+train_lora:
+  model: ${models}/gemma-3-12b-it
+  k: 32
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  lr: 0.0001
+  epochs: 1.0
+  grad_accum: 8
+  save_every: 25
+  workers: 3
+  seed: 42
+  reason_weight: 0.5
+
+# models/qwen/describe_probe.py
+describe_probe:
+  clips: ${work}/verify_gemma_reasons
+  base: ${models}/qwen2-vl-7b-instruct
+  max_pixels: 345600
+  per_activity: 5
+
+# models/qwen/eval.py
+eval:
+  threshold: 0.5
+
+# models/qwen/make_pose_reasons.py
+make_pose_reasons:
+  model: ${models}/gemma-3-12b-it
+  out: ${work}/reasons_v2
+
+# models/qwen/make_reasons_v3.py
+make_reasons_v3:
+  model: ${models}/qwen3-vl-8b-instruct
+  mode: video
+  max_repeat: 3
+  retries: 2
+
+# models/qwen/run_probs_qwen.py
+run_probs_qwen:
+  k: 32
+  frames_from: ${work}/frames32
+  scoring: gemma_scoring
+  model: Qwen/Qwen2-VL-7B-Instruct
+  max_pixels: 78000
+
+# models/qwen/train_lora_qwen.py
+train_lora_qwen:
+  datasets: edf,mcfd,up_fall
+  model: Qwen/Qwen2-VL-7B-Instruct
+  k: 32
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  lr: 0.0001
+  epochs: 1.0
+  grad_accum: 8
+  save_every: 25
+  workers: 3
+  max_pixels: 78000
+  seed: 42
+  reason_weight: 0.5
+
+# models/qwen/verify_qwen.py
+verify_qwen:
+  clips_dir: ${work}/verify_gemma
+  out: ${work}/verify_qwen
+  base: ${models}/qwen2-vl-7b-instruct
+  adapter: ${models}/qwen2vl-7b-fall-lora
+  lists:
+  - clips.jsonl
+  - clips_mv.jsonl
+  max_pixels: 78000
+
+# models/qwen/video_probe.py
+video_probe:
+  clips: ${work}/verify_gemma_reasons
+  q2: ${models}/qwen2-vl-7b-instruct
+  q3: ${models}/qwen3-vl-8b-instruct
+  conditions: q2_images,q2_video,q3_video
+
+# models/qwen/vl_inputs.py
+vl_inputs:
+  fps: 8
+  max_pixels: 345600
+
+# models/videomae/stream/eval_stream.py
+eval_stream:
+  labels: ${omnifall}/labels
+  videos: ${work}/stream_eval/videos
+  model: ${work}/videomae/base_lr5e-5/best
+  size: 224
+  datasets:
+  - edf
+  - mcfd
+  - up_fall
+  windows:
+  - 2.0
+  - 3.0
+  - 4.0
+  stride: 0.5
+  out: ${work}/stream_eval/videomae_base
+  batch: 32
+  workers: 8
+
+# models/videomae/stream/fusion_metrics.py
+fusion_metrics:
+  group: pairs
+  max_fa_per_hour:
+  - 30.0
+  fixed: 3.0,1,0.30
+  agree_window: 1.0
+  k:
+  - 1
+  - 2
+  - 3
+  cooldown: 10.0
+  pre_tol: 0.5
+  post_tol: 2.0
+  merge_gap: 1.0
+
+# models/videomae/stream/stream_metrics.py
+stream_metrics:
+  labels: ${omnifall}/labels
+  max_fa_per_hour: 1.0
+  k:
+  - 1
+  - 2
+  - 3
+  cooldown: 30.0
+  pre_tol: 0.5
+  post_tol: 2.0
+  merge_gap: 1.0
+  t0: 0.0
+
+# models/videomae/train_videomae.py
+train_videomae:
+  model: ${models}/videomae-base-finetuned-kinetics
+  size: 224
+  epochs: 10
+  batch: 8
+  lr: 5.0e-05
+  weight_decay: 0.05
+  workers: 8
+  seed: 42
+  datasets:
+  - edf
+  - mcfd
+  - up_fall
+  hard_weight: 1.0

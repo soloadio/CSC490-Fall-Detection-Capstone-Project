@@ -1,0 +1,5 @@
+# Copy to config.local.yaml (not in git) and set your machine's folders. Only what differs from config.yaml is needed.
+paths:
+  work: /path/to/your/scratch          # default: $SCRATCH, else ~/fall_work
+  group: /path/to/team/folder          # holds frames32/ and splits/frames32_*.jsonl
+  up_fall_raw: /path/to/up_fall        # original UP-Fall download (only for data_prep/split_upfall.py)

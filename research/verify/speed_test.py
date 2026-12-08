@@ -9,8 +9,11 @@ Held-out clips (val + test, 32 frames, frames32_{val,test}.jsonl):
 A checker that uses speed scores falls high and deliberate movements low; one that judges by pose alone cannot tell a
 fall that ends sitting from a sit-down. Reported: share called "fall" per group and AUROC (falls vs deliberate).
 
-    python3 speed_test.py --out /scratch/wuhungma/speed_test     (GPU; resumable per checker)
-    python3 speed_test.py --out /scratch/wuhungma/speed_test --report
+    python3 speed_test.py --out $WORK/speed_test     (GPU; resumable per checker)
+    python3 speed_test.py --out $WORK/speed_test --report
+Frame-order probe (does the checker use the motion, or only the end pose?), written to its own --out:
+    --order shuffle   the same 32 frames in a random order (fixed seed per clip)
+    --order last8     only the last 8 frames, each shown 4 times (still 32 images, almost no motion)
 """
 import argparse
 import collections
@@ -20,18 +23,15 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / "app"), "/project/def-ajbonner/group12"]
-SPLITS = Path("/project/def-ajbonner/group12/splits")
-M = "/scratch/wuhungma/models"
-CHECKERS = {  # name: (kind, adapter, max_pixels, evidence_first)
-    "gemma": ("gemma", "/scratch/wuhungma/lora/r16_reasons_ep1/adapter", None, False),
-    "gemma_syn": ("gemma", "/scratch/wuhungma/lora/gemma_r16_reasons_syn/adapter", None, False),
-    "qwen_current": ("qwen", "/scratch/wuhungma/lora/qwen_r16_reasons/adapter", 78000, False),
-    "qwen_v3": ("qwen", "/scratch/wuhungma/lora/qwen_v3/adapter", 345600, True),
-    "qwen_v3_syn": ("qwen", "/scratch/wuhungma/lora/qwen_v3_syn/adapter", 345600, True),  # + OF-Syn lie-downs
-}
-OFSYN = Path("/scratch/wuhungma/ofsyn")  # OF-Syn val + test clips (build_ofsyn_clips.py): synthetic, held out
+sys.path.insert(0, next(str(d) for p in Path(__file__).resolve().parents for d in (p, p / "research")
+                        if (d / "settings.py").is_file()))
+import settings as S  # noqa: E402  research/config.yaml
+S.add_code_paths()  # app/ (verifier, qwen_scoring) and the research folders
+C = S.args("speed_test")
+SPLITS = S.path("group") / "splits"
+M = str(S.path("models"))
+CHECKERS = {k: tuple(v) for k, v in C["checkers"].items()}  # name: (kind, adapter, max_pixels, evidence_first)
+OFSYN = Path(C["ofsyn"])  # OF-Syn val + test clips (build_ofsyn_clips.py): synthetic, held out
 
 
 def group_of(e):
@@ -66,6 +66,15 @@ def pick(n_fall=20, seed=0):
     for g in sorted(by):
         out += by[g] if g.startswith("deliberate") or "OF-Syn" in g else rng.sample(by[g], min(n_fall, len(by[g])))
     return out
+
+
+def reorder(paths, order, clip_id):
+    if order == "shuffle":
+        paths = list(paths)
+        random.Random(clip_id).shuffle(paths)
+    elif order == "last8":
+        paths = [p for p in paths[-8:] for _ in range(4)]
+    return paths
 
 
 def auroc(pos, neg):
@@ -109,6 +118,7 @@ def main():
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--checkers", default=",".join(CHECKERS))
+    ap.add_argument("--order", choices=["orig", "shuffle", "last8"], default="orig")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     if a.report:
@@ -152,7 +162,7 @@ def main():
                 return r["p_fall"], r["text"]
         with open(f_out, "a") as f:
             for n, c in enumerate(todo, 1):
-                frames = [Image.open(p).convert("RGB") for p in c["frames"]]
+                frames = [Image.open(p).convert("RGB") for p in reorder(c["frames"], a.order, c["id"])]
                 p, text = score(frames)
                 f.write(json.dumps({"checker": name, "id": c["id"], "group": c["group"], "split": c["split"],
                                     "p_fall": round(p, 5), "text": text}) + "\n")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """VideoMAE wakes Gemma 3: does a Gemma verifier remove VideoMAE's false alarms and keep its real ones?
 
-Stages (all write to --out, default /scratch/wuhungma/verify_gemma):
+Stages (all write to --out, default $WORK/verify_gemma):
   alarms   (CPU, light) VideoMAE alarms of the deployed setting (and a more sensitive one) on the val/test streaming
            scores; each alarm is labelled hit / fa / neutral with the rules of stream_metrics.py.
   frames   (CPU job)    cut a clip of --clip-len s around every alarm: 32 frames at the native resolution, evenly
@@ -12,7 +12,7 @@ Stages (all write to --out, default /scratch/wuhungma/verify_gemma):
 
 Usage:
     python3 verify_alarms.py alarms
-    sbatch verify_alarms.sbatch frames        # then: sbatch verify_alarms.sbatch score ; python3 verify_alarms.py report
+    sbatch sbatch/verify_alarms.sbatch frames        # then: sbatch sbatch/verify_alarms.sbatch score ; python3 verify_alarms.py report
 """
 import argparse
 import csv
@@ -24,20 +24,23 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+sys.path.insert(0, next(str(d) for p in Path(__file__).resolve().parents for d in (p, p / "research") if (d / "settings.py").is_file()))
+import settings as S  # noqa: E402  research/config.yaml
+C = S.args("verify_alarms")
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE)] + [str(p) for p in HERE.parent.iterdir() if p.is_dir()]  # sibling folders of research/
+S.add_code_paths()  # every research folder and app/
 import eval_stream as es  # noqa: E402
 from build_upfall_events import frame_times as upfall_frame_times  # noqa: E402
 from stream_metrics import alarms, episodes, load_scores, load_truth  # noqa: E402
 
-SCORES = Path("/scratch/wuhungma/stream_eval/videomae_fallonly")
+SCORES = Path(C["scores"])
 SETTINGS = {"deployed": (3.0, 1, 0.30), "sensitive": (3.0, 1, 0.10)}  # (window, k, threshold), cooldown 10 s
 COOLDOWN, PRE_TOL, POST_TOL, MERGE_GAP = 10.0, 0.5, 2.0, 1.0  # stream_metrics.py defaults used for the model
 VARIANTS = {"now": 0.0, "wait1": 1.0}  # clip ends this many seconds after the alarm
-N_FRAMES = 32
-MODEL = "/home/wuhungma/scratch/models/gemma-3-12b-it"
-ADAPTER = "/scratch/wuhungma/lora/r16_bf16_ep1/adapter"
+N_FRAMES = S.cfg["system"]["n_frames"]
+MODEL = C["model"]
+ADAPTER = C["adapter"]
 
 
 def classify(recs, truth, name, w, k, th):
@@ -252,11 +255,11 @@ def stage_report(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("stage", choices=["alarms", "frames", "score", "report"])
-    ap.add_argument("--out", type=Path, default=Path("/scratch/wuhungma/verify_gemma"))
-    ap.add_argument("--clips", default="clips.jsonl", help="clip list in --out (clips_mv.jsonl: multi-camera clips)")
-    ap.add_argument("--clip-len", type=float, default=4.0, help="seconds of video in a clip")
+    ap.add_argument("--out", type=Path, default=C["out"])
+    ap.add_argument("--clips", default=C["clips"], help="clip list in --out (clips_mv.jsonl: multi-camera clips)")
+    ap.add_argument("--clip-len", type=float, default=C["clip_len"], help="seconds of video in a clip")
     ap.add_argument("--adapter", default=ADAPTER, help="LoRA adapter folder for --models lora")
-    ap.add_argument("--models", nargs="+", default=["zeroshot", "lora"], choices=["zeroshot", "lora"])
+    ap.add_argument("--models", nargs="+", default=C["models"], choices=["zeroshot", "lora"])
     a = ap.parse_args()
     {"alarms": stage_alarms, "frames": stage_frames, "score": stage_score, "report": stage_report}[a.stage](a)
 
