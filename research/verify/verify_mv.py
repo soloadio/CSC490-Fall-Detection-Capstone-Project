@@ -20,9 +20,12 @@ import json
 import sys
 from collections import defaultdict
 from pathlib import Path
+sys.path.insert(0, next(str(d) for p in Path(__file__).resolve().parents for d in (p, p / "research") if (d / "settings.py").is_file()))
+import settings as S  # noqa: E402  research/config.yaml
+C = S.args("verify_mv")
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE)] + [str(p) for p in HERE.parent.iterdir() if p.is_dir()]  # sibling folders of research/
+S.add_code_paths()  # every research folder and app/
 import eval_stream as es  # noqa: E402
 import fusion_metrics as F  # noqa: E402
 from stream_metrics import load_scores, load_truth  # noqa: E402
@@ -119,11 +122,11 @@ def stage_report(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("stage", choices=["events", "report"])
-    ap.add_argument("--out", type=Path, default=Path("/scratch/wuhungma/verify_gemma"))
-    ap.add_argument("--cams", type=int, default=3, help="cameras per take (the first N by camera number)")
-    ap.add_argument("--merge", type=float, default=3.0, help="alarms of different cameras this close are one event (s)")
-    ap.add_argument("--variant", choices=list(VARIANTS), default="wait1", help="clip ends at the alarm or 1 s after")
-    ap.add_argument("--taus", nargs="+", type=float, default=[0.5, 0.9])
+    ap.add_argument("--out", type=Path, default=C["out"])
+    ap.add_argument("--cams", type=int, default=C["cams"], help="cameras per take (the first N by camera number)")
+    ap.add_argument("--merge", type=float, default=C["merge"], help="alarms of different cameras this close are one event (s)")
+    ap.add_argument("--variant", choices=list(VARIANTS), default=C["variant"], help="clip ends at the alarm or 1 s after")
+    ap.add_argument("--taus", nargs="+", type=float, default=C["taus"])
     a = ap.parse_args()
     {"events": stage_events, "report": stage_report}[a.stage](a)
 

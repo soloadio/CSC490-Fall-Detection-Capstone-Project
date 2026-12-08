@@ -1,0 +1,27 @@
+# Settings for the scripts in research/pose/: one section per script (file name without .py), holding its
+# command-line defaults and constants. Command-line flags override them. Paths use the folders in
+# research/config.yaml (${work}, ${models}, ${lora}, ${group}, ...).
+
+# pose/extract_pose.py
+extract_pose:
+  det: ${models}/rtdetr_r50vd_coco_o365
+  pose: ${models}/vitpose-base-simple
+  out: ${work}/pose
+  splits:
+  - train
+  - val
+  - test
+  det_threshold: 0.3
+  workers: 6
+
+# pose/train_pose.py
+train_pose:
+  pose_dir: ${work}/pose
+  datasets:
+  - edf
+  - mcfd
+  - up_fall
+  epochs: 80
+  batch: 64
+  lr: 0.001
+  seed: 42

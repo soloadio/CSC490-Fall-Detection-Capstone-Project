@@ -1,0 +1,11 @@
+# Paths for the app checks in tests/ (run on CPU). Uses the folders in research/config.yaml.
+
+tests:
+  videomae: ${work}/videomae/fallonly_lr5e-5/best        # the deployed screener
+  videomae_base: ${work}/videomae/base_lr5e-5/best
+  stream_scores: ${work}/stream_eval/videomae_fallonly/scores_test.jsonl
+  stream_videos: ${work}/stream_eval/videos
+  frames: ${work}/frames32
+  gemma_base: ${models}/gemma-3-12b-it
+  gemma_adapter: ${lora}/r16_bf16_ep1/adapter
+  alarm_clips: ${work}/verify_gemma/clips

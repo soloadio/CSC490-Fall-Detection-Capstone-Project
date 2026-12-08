@@ -21,10 +21,14 @@ from pathlib import Path
 import numpy as np
 import torch
 from PIL import Image
+import sys
+sys.path.insert(0, next(str(d) for p in Path(__file__).resolve().parents for d in (p, p / "research") if (d / "settings.py").is_file()))
+import settings as S  # noqa: E402  research/config.yaml
+C = S.args("extract_pose")
 
 HERE = Path(__file__).resolve().parent
-DET = "/scratch/wuhungma/models/rtdetr_r50vd_coco_o365"
-POSE = "/scratch/wuhungma/models/vitpose-base-simple"
+DET = C["det"]
+POSE = C["pose"]
 
 
 class Clips(torch.utils.data.Dataset):
@@ -40,11 +44,11 @@ class Clips(torch.utils.data.Dataset):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", type=Path, default=Path("/scratch/wuhungma/pose"))
-    ap.add_argument("--splits", nargs="+", default=["train", "val", "test"])
+    ap.add_argument("--out", type=Path, default=C["out"])
+    ap.add_argument("--splits", nargs="+", default=C["splits"])
     ap.add_argument("--shard", default="0/1")
-    ap.add_argument("--det-threshold", type=float, default=0.3)
-    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--det-threshold", type=float, default=C["det_threshold"])
+    ap.add_argument("--workers", type=int, default=C["workers"])
     args = ap.parse_args()
     sid, sn = map(int, args.shard.split("/"))
 
@@ -66,7 +70,7 @@ def main():
             print(f"{out_file} exists, skipping", flush=True)
             continue
         clips = []
-        with open(HERE.parent / "splits" / f"frames32_{split}.jsonl") as f:
+        with open(S.RESEARCH / "data_prep" / "splits" / f"frames32_{split}.jsonl") as f:
             for line in f:
                 e = json.loads(line)
                 for cam, v in e["cams"].items():

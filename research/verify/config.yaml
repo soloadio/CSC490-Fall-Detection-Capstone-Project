@@ -1,0 +1,69 @@
+# Settings for the scripts in research/verify/: one section per script (file name without .py), holding its
+# command-line defaults and constants. Command-line flags override them. Paths use the folders in
+# research/config.yaml (${work}, ${models}, ${lora}, ${group}, ...).
+
+# verify/occlusion_exp.py
+occlusion_exp:
+  src: ${work}/verify_gemma_reasons
+  q_orig: ${work}/verify_qwen_reasons
+  det: ${models}/rtdetr_r50vd_coco_o365
+  out: ${work}/occlusion
+  pad: 0.15
+  det_threshold: 0.3
+  last: 4
+  gemma_base: ${models}/gemma-3-12b-it
+  gemma_adapter: ${lora}/r16_reasons_ep1/adapter
+  qwen_base: ${models}/qwen2-vl-7b-instruct
+  qwen_adapter: ${lora}/qwen_r16_reasons/adapter
+
+# verify/peer_round2.py
+peer_round2:
+  g_dir: ${work}/verify_gemma_reasons
+  q_dir: ${work}/verify_qwen
+  out: ${work}/peer_round2
+  gemma_base: ${models}/gemma-3-12b-it
+  gemma_adapter: ${lora}/r16_reasons_ep1/adapter
+  qwen_base: ${models}/qwen2-vl-7b-instruct
+  qwen_adapter: ${models}/qwen2vl-7b-fall-lora
+  control: 10
+
+# verify/room_rules.py
+room_rules:
+  occ: ${work}/occlusion
+  gemma: ${work}/verify_gemma_syn
+  qwen: ${work}/verify_qwen_v3_syn
+
+# verify/verify_alarms.py
+verify_alarms:
+  scores: ${work}/stream_eval/videomae_fallonly
+  model: ${models}/gemma-3-12b-it
+  adapter: ${lora}/r16_bf16_ep1/adapter
+  out: ${work}/verify_gemma
+  clips: clips.jsonl
+  clip_len: 4.0
+  models:
+  - zeroshot
+  - lora
+
+# verify/verify_mv.py
+verify_mv:
+  out: ${work}/verify_gemma
+  cams: 3
+  merge: 3.0
+  variant: wait1
+  taus:
+  - 0.5
+  - 0.9
+
+# verify/speed_test.py: checkers compared (name: [kind, LoRA adapter, max_pixels (Qwen), evidence first])
+speed_test:
+  ofsyn: ${work}/ofsyn
+  checkers:
+    gemma: [gemma, '${lora}/r16_reasons_ep1/adapter', null, false]
+    gemma_syn: [gemma, '${lora}/gemma_r16_reasons_syn/adapter', null, false]
+    gemma_v3_syn: [gemma, '${lora}/gemma_r16_v3_syn/adapter', null, false]       # + label-blind v3 explanations
+    qwen_current: [qwen, '${lora}/qwen_r16_reasons/adapter', 78000, false]
+    qwen_px346k: [qwen, '${lora}/qwen_r16_reasons_px346k/adapter', 345600, false] # bigger frames only
+    qwen_ef_v2: [qwen, '${lora}/qwen_ef_v2/adapter', 345600, true]                # + evidence first, v2 reasons
+    qwen_v3: [qwen, '${lora}/qwen_v3/adapter', 345600, true]
+    qwen_v3_syn: [qwen, '${lora}/qwen_v3_syn/adapter', 345600, true]              # + OF-Syn lie-downs

@@ -2,11 +2,17 @@
 Measures PyTorch fp32 and dynamic int8 (Linear layers) at several thread counts, plus model size.
 Preprocessing (decode + resize) is timed separately on 16 real PNG frames."""
 import glob, io, os, statistics, time, torch
+import sys
+from pathlib import Path
 import numpy as np
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research"))
+import settings as S  # noqa: E402  research/config.yaml
+S.add_code_paths()  # app/ and the research folders
+T = S.args("tests")
 from PIL import Image
 from transformers import VideoMAEForVideoClassification
 
-MODEL = "/scratch/wuhungma/videomae/base_lr5e-5/best"
+MODEL = T["videomae_base"]
 print("CPU:", open("/proc/cpuinfo").read().split("model name")[1].split("\n")[0].strip(": "), "| cores given:", os.environ.get("SLURM_CPUS_PER_TASK"))
 m32 = VideoMAEForVideoClassification.from_pretrained(MODEL).eval()
 m8 = torch.ao.quantization.quantize_dynamic(m32, {torch.nn.Linear}, dtype=torch.qint8).eval()
@@ -32,7 +38,7 @@ print("\nthreads | fp32 s/window | int8 s/window")
 for th in (1, 2, 4, 8):
     print(f"{th:7d} | {bench(m32, th):13.3f} | {bench(m8, th):13.3f}", flush=True)
 
-frames = sorted(glob.glob("/scratch/wuhungma/frames32/mcfd/chute01/*/cam1_f*.png"))[:16]
+frames = sorted(glob.glob(T["frames"] + "/mcfd/chute01/*/cam1_f*.png"))[:16]
 t = time.perf_counter()
 for _ in range(5):
     arr = [np.asarray(Image.open(p).convert("RGB").resize((336, 224)).crop((56, 0, 280, 224))) for p in frames]

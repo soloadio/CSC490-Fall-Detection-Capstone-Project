@@ -1,12 +1,16 @@
 """(1) live path vs offline GPU scores, (2) int8 vs fp32 on real windows. CPU only."""
 import json, subprocess, sys, time
 import numpy as np
-sys.path.insert(0, "/scratch/wuhungma/deploy/space"); sys.path.insert(0, "/project/6010122/group12")
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research"))
+import settings as S  # noqa: E402  research/config.yaml
+S.add_code_paths()  # app/ and the research folders
+T = S.args("tests")
 from detector import FallModel, FrameBuffer, AlarmRule
 import eval_stream as es
 
-MODEL = "/scratch/wuhungma/videomae/fallonly_lr5e-5/best"
-GPU = {json.loads(l)["video"]: json.loads(l) for l in open("/scratch/wuhungma/stream_eval/videomae_fallonly/scores_test.jsonl")}
+MODEL = T["videomae"]
+GPU = {json.loads(l)["video"]: json.loads(l) for l in open(T["stream_scores"])}
 W, STRIDE, TH = 3.0, 1.0, 0.30
 fp32, int8 = FallModel(MODEL, int8=False), FallModel(MODEL, int8=True)
 

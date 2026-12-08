@@ -24,16 +24,19 @@ import json
 import sys
 from collections import Counter
 from pathlib import Path
+sys.path.insert(0, next(str(d) for p in Path(__file__).resolve().parents for d in (p, p / "research") if (d / "settings.py").is_file()))
+import settings as S  # noqa: E402  research/config.yaml
+C = S.args("occlusion_exp")
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE)]
 import peer_round2 as P  # noqa: E402
 
-SRC = Path("/scratch/wuhungma/verify_gemma_reasons")  # clips_mv.jsonl, events_mv.jsonl, clips/ (unoccluded)
-G_ORIG, Q_ORIG = SRC, Path("/scratch/wuhungma/verify_qwen_reasons")  # unoccluded results (deployed adapters)
-DET = "/scratch/wuhungma/models/rtdetr_r50vd_coco_o365"
+SRC = Path(C["src"])  # clips_mv.jsonl, events_mv.jsonl, clips/ (unoccluded)
+G_ORIG, Q_ORIG = SRC, Path(C["q_orig"])  # unoccluded results (deployed adapters)
+DET = C["det"]
 FILL = (96, 78, 62)  # brown-grey "furniture"
-TAU = 0.5
+TAU = S.cfg["system"]["checker_threshold"]
 
 
 def parse(text):
@@ -217,16 +220,16 @@ def stage_report(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("stage", choices=["mask", "round2", "report"])
-    ap.add_argument("--out", type=Path, default=Path("/scratch/wuhungma/occlusion"))
-    ap.add_argument("--pad", type=float, default=0.15, help="occluder padding, fraction of the box size per side")
-    ap.add_argument("--det-threshold", type=float, default=0.3)
+    ap.add_argument("--out", type=Path, default=C["out"])
+    ap.add_argument("--pad", type=float, default=C["pad"], help="occluder padding, fraction of the box size per side")
+    ap.add_argument("--det-threshold", type=float, default=C["det_threshold"])
     ap.add_argument("--device", default="cuda")
-    ap.add_argument("--last", type=int, default=4, help="hide where the person is in the last N frames with a person")
+    ap.add_argument("--last", type=int, default=C["last"], help="hide where the person is in the last N frames with a person")
     ap.add_argument("--limit", type=int, default=0, help="mask only the first N clips (testing)")
-    ap.add_argument("--gemma-base", default="/scratch/wuhungma/models/gemma-3-12b-it")
-    ap.add_argument("--gemma-adapter", default="/scratch/wuhungma/lora/r16_reasons_ep1/adapter")
-    ap.add_argument("--qwen-base", default="/scratch/wuhungma/models/qwen2-vl-7b-instruct")
-    ap.add_argument("--qwen-adapter", default="/scratch/wuhungma/lora/qwen_r16_reasons/adapter")
+    ap.add_argument("--gemma-base", default=C["gemma_base"])
+    ap.add_argument("--gemma-adapter", default=C["gemma_adapter"])
+    ap.add_argument("--qwen-base", default=C["qwen_base"])
+    ap.add_argument("--qwen-adapter", default=C["qwen_adapter"])
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     {"mask": stage_mask, "round2": stage_round2, "report": stage_report}[a.stage](a)

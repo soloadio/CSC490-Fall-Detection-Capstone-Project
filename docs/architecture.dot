@@ -1,0 +1,63 @@
+// Landscape layout with fixed positions (inches). Render: neato -Tpng -Gdpi=200 architecture.dot -o architecture.png
+digraph G {
+  graph [fontname="Helvetica", splines=false, overlap=true, outputorder=nodesfirst, pad=0.25];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#555555", fillcolor="#ffffff", margin="0.12,0.06"];
+  edge  [fontname="Helvetica", fontsize=9, color="#444444"];
+
+  // group boxes (drawn first, behind everything)
+  train_box [pos="7.6,8.75!", width=12.4, height=1.35, fixedsize=true, labelloc=t, fontsize=12, fontcolor="#555555",
+             style="rounded,dashed", color="#999999", label="Offline training and evaluation (Alliance Fir cluster, H100 GPUs)"];
+  room  [pos="1.3,5.5!", width=2.2, height=3.9, fixedsize=true, labelloc=t, fontsize=12, style="rounded,dashed", color="#888888",
+         label="Room: cameras\n(phones / laptops,\nbrowser webcam,\n5 frames/s)"];
+  space [pos="6.75,4.9!", width=8.3, height=5.4, fixedsize=true, labelloc=t, fontsize=12, style="rounded,filled",
+         fillcolor="#f4f8ee", color="#7a9a4a", label="Hugging Face Space (CPU only), app.py\l"];
+  modal [pos="12.55,5.15!", width=2.5, height=2.7, fixedsize=true, labelloc=t, fontsize=12, style="rounded,filled",
+         fillcolor="#eef0fb", color="#5a6ab0", label="Modal (cloud GPU:\nL40S → A100 → H100)"];
+
+  // training
+  data  [pos="3.6,8.55!", fillcolor="#f2f2f2", label="Datasets: EDF, MCFD, UP-Fall,\nOF-Syn (synthetic), EVIORA-HAR (test only)"];
+  train [pos="7.3,8.55!", fillcolor="#f2f2f2", label="Fine-tune VideoMAE;\nLoRA-train Gemma and Qwen\n(with written explanations)"];
+  hub   [pos="10.9,8.55!", fillcolor="#f2f2f2", label="Trained weights\n(Hugging Face Hub, Modal volume)"];
+
+  // cameras
+  cam1 [pos="1.3,6.05!", fillcolor="#eef3fb", label="Camera 1"];
+  cam2 [pos="1.3,5.2!", fillcolor="#eef3fb", label="Camera 2"];
+  camn [pos="1.3,4.35!", fillcolor="#eef3fb", label="Camera N"];
+
+  // Space
+  buf   [pos="3.85,6.55!", label="VideoMAE buffer (per camera)\nlast 4 s, 224 × 224 px"];
+  raw   [pos="3.85,4.45!", fillcolor="#eef0fb", label="Checker buffer (per camera)\nlast 8 s, near full size (≤ 896 px)"];
+  vmae  [pos="6.2,6.55!", fillcolor="#dcebc6", label="Stage 1: screener\nVideoMAE-base, int8\n16 frames over 3 s"];
+  alarm [pos="8.5,6.55!", shape=diamond, style=filled, fillcolor="#fff6d6", label="Alarm?\nP(fall) ≥ 0.30"];
+  wake  [pos="9.95,5.65!", label="Room rule:\none alarm wakes\nall cameras"];
+  clip  [pos="9.95,4.45!", label="Wait 1 s, then cut a\n4 s clip per camera\nfrom its checker buffer\n(32 frames)"];
+  dec   [pos="8.9,2.85!", fillcolor="#fff6d6", label="Decision: alert if any checker\non any camera says P(fall) ≥ 0.5"];
+  dash  [pos="5.6,2.85!", label="Dashboard\nred banner + beep"];
+
+  // Modal
+  gemma [pos="12.55,5.45!", fillcolor="#d6dcf5", label="Stage 2 checker\nGemma 3 12B + LoRA"];
+  qwen  [pos="12.55,4.4!", fillcolor="#d6dcf5", label="Stage 2 checker\nQwen2-VL 7B + LoRA"];
+
+  modal_note [pos="12.55,3.97!", shape=plaintext, style="", fontsize=9, label="returns P(fall) per checker,\nper camera"];
+
+  // alerts
+  ntfy  [pos="12.55,2.85!", fillcolor="#fbeeee", label="ntfy push service\n(text only, no images)"];
+  phone [pos="12.55,1.75!", fillcolor="#fbeeee", label="Caregiver's phone"];
+
+  // edges
+  data -> train -> hub;
+  room -> buf;
+  room -> raw;
+  buf -> vmae -> alarm;
+  alarm -> wake [label="yes  "];
+  wake -> clip;
+  raw -> clip [style=dashed, label="frames of every camera"];
+  clip -> gemma;
+  clip -> qwen;
+  modal -> dec [tailport=s];
+  dec -> dash [label="yes"];
+  dec -> ntfy [label="yes"];
+  ntfy -> phone;
+  hub -> vmae  [style=dotted, color="#888888", arrowhead=empty];
+  hub -> modal [style=dotted, color="#888888", arrowhead=empty, label="weights", fontcolor="#777777"];
+}

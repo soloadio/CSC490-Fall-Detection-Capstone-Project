@@ -1,11 +1,15 @@
 """Does feeding 5 frames/s (what the app now receives) change the scores vs the 30 fps offline evaluation?"""
 import json, subprocess, sys
 import numpy as np
-sys.path.insert(0, "/scratch/wuhungma/deploy/space"); sys.path.insert(0, "/project/6010122/group12")
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "research"))
+import settings as S  # noqa: E402  research/config.yaml
+S.add_code_paths()  # app/ and the research folders
+T = S.args("tests")
 from detector import FallModel, FrameBuffer
 import eval_stream as es
-MODEL = "/scratch/wuhungma/videomae/fallonly_lr5e-5/best"
-GPU = {json.loads(l)["video"]: json.loads(l) for l in open("/scratch/wuhungma/stream_eval/videomae_fallonly/scores_test.jsonl")}
+MODEL = T["videomae"]
+GPU = {json.loads(l)["video"]: json.loads(l) for l in open(T["stream_scores"])}
 W, STRIDE, TH, FEED = 3.0, 0.5, 0.30, 0.2
 m = FallModel(MODEL, int8=True)
 tot = diff = 0; maxd = []; hi_gpu = hi_live = 0

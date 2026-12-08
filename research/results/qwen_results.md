@@ -1,7 +1,7 @@
 # Qwen2-VL-7B-Instruct results (fall vs no fall)
 
-Code: `research/qwen/`. Same prompt as the Gemma runs (`research/gemma/gemma_binary_scoring.py`), 32 frames per clip,
-same official splits and clips, scored with `research/gemma/eval_binary.py`. Says "fall" when P(fall) > 0.5.
+Code: `research/models/qwen/`. Same prompt as the Gemma runs (`research/models/gemma/gemma_binary_scoring.py`), 32 frames per clip,
+same official splits and clips, scored with `research/models/gemma/eval_binary.py`. Says "fall" when P(fall) > 0.5.
 
 - **Zero-shot:** Qwen2-VL-7B-Instruct, no training (run 2026-10-19/20).
 - **LoRA:** rank 16 on the language layers, 1 epoch on `frames32_train.jsonl` (edf + mcfd + up_fall, 2967 clips),
@@ -54,4 +54,4 @@ Gemma 3 + LoRA numbers are from `lora_results.md` (same clips). For zero-shot Ge
 
 - Zero-shot predictions: `/home/soloadio/qwen/runs/qwen_bin_k32/` (edf, mcfd, occu), `qwen_bin_upfall_{val,test}_k32/`
 - LoRA predictions: `/home/soloadio/qwen/runs/qwen_lora_r16_all3_{val,test}/`; adapter: `/home/soloadio/qwen/lora/r16_all3/adapter`
-- Re-compute: `python3 research/gemma/eval_binary.py --split {val,test} <results_shard*.jsonl>`
+- Re-compute: `python3 research/models/gemma/eval_binary.py --split {val,test} <results_shard*.jsonl>`
